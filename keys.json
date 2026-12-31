@@ -148,7 +148,7 @@
     "cmd-shift-o": "lofi-j-tabs.worktrees",
     "cmd-shift-b": "mod.open:lofi-j-board"
   },
-  "layout:herdr-home": {
+  "layout:jera": {
     "cmd-shift-\\": "pane.split:down",
     "cmd-1": "herdr-home-keys.pane-1",
     "cmd-2": "herdr-home-keys.pane-2",

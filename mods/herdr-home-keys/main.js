@@ -1,4 +1,4 @@
-// The keys herdr-home shares with lofi-j (keys.json "herdr-home-keys.<command>").
+// The keys the jera layout shares with lofi-j (keys.json "herdr-home-keys.<command>").
 // Draws nothing: it sits in the layout's bottom margin, because commands reach
 // only a mod that is shown. The actions are lofi-j-tabs' own.
 import { View, div } from "gpui-kit";

@@ -3,6 +3,7 @@
   "font_weight": 300,
   "font_weight_bold": 600,
   "terminal_line_height": 1.15,
+  "title": "Jera",
   "id": "root",
   "cloned_from": {
     "name": "main",
