@@ -1,0 +1,19 @@
+# Everything here is Herdr's, private or another repository's unless named below.
+/*
+!/.gitignore
+!/AGENTS.local.md
+!/keys.json
+!/settings.json
+
+!/layouts/
+/layouts/*
+!/layouts/herdr-home.json
+
+!/mods/
+/mods/*
+!/mods/herdr-home-*/
+
+# Written again by Herdr on every start.
+*.d.ts
+jsconfig.json
+.DS_Store
