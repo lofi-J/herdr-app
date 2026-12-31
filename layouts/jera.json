@@ -273,10 +273,7 @@
               "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "sheet-side",
-                "props": {
-                  "part": "spaces"
-                }
+                "mod": "herdr-home-spaces"
               },
               "size": {
                 "weight": 1
