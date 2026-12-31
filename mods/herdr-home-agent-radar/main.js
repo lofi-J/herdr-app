@@ -124,9 +124,8 @@ export default class AgentRadar extends View {
 
   // ---- Where it's stuck -------------------------------------------------------------
 
-  necks(t, { necks, roots }, size) {
-    if (!necks.length) return roots.length && this.read && !this.error ? [h_flex().flex_none().px(14).py(10).gap(8).items_center().rounded(10).border(1).border_color(t.border)
-      .child(svg("mods/workspace-chrome/check.svg").size(14).text_color(t.done)).child("지금 병목이 없습니다")] : [];
+  necks(t, { necks }, size) {
+    if (!necks.length) return [];
     const more = size === "s" ? 1 : 3, rest = necks.length - 1 - more;
     return [this.neck(t, necks[0], size === "s"), ...necks.slice(1, 1 + more).map(n => this.neckRow(t, n, size === "s")),
       ...rest > 0 ? [div().flex_none().px(14).text_size(12).text_color(t.muted).child(`병목 ${rest}개 더 있음 (아래 표시 참고)`)] : []];
