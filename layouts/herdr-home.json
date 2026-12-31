@@ -157,22 +157,6 @@
         }
       }
     },
-    "sidebar_button": {
-      "kind": "choice",
-      "label": "Sidebar button",
-      "description": "What clicking the sidebar button does.",
-      "default": "rail",
-      "choices": [
-        {
-          "value": "rail",
-          "label": "Fold to rail"
-        },
-        {
-          "value": "hide",
-          "label": "Hide"
-        }
-      ]
-    },
     "space_marks": {
       "kind": "choice",
       "label": "Space marks",
@@ -216,10 +200,7 @@
           "id": "sidebar-top",
           "type": "block",
           "content": {
-            "mod": "sheet-side",
-            "props": {
-              "part": "top"
-            }
+            "mod": "herdr-home-top"
           },
           "size": {
             "px": 46
@@ -268,22 +249,42 @@
         },
         {
           "id": "sidebar-footer",
-          "type": "block",
-          "content": {
-            "mod": "sheet-side",
-            "props": {
-              "part": "foot"
+          "type": "row",
+          "children": [
+            {
+              "id": "footer-main",
+              "type": "block",
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "foot"
+                }
+              }
+            },
+            {
+              "id": "footer-shortcuts",
+              "type": "block",
+              "content": {
+                "mod": "herdr-home-shortcuts",
+                "props": {
+                  "button": true
+                }
+              },
+              "size": {
+                "px": 30
+              }
             }
-          },
+          ],
           "size": {
             "px": 32
-          }
+          },
+          "resizable": false
         }
       ],
       "size": {
         "px": 268
       },
-      "min": 44,
+      "min": 200,
       "max": 480,
       "resizable": false
     },
@@ -295,7 +296,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "sheet-tabs"
+            "mod": "herdr-home-tabs"
           },
           "size": {
             "px": 46
@@ -361,17 +362,7 @@
                           "id": "files",
                           "type": "block",
                           "content": {
-                            "mod": "files",
-                            "props": {
-                              "bare": true
-                            }
-                          }
-                        },
-                        {
-                          "id": "changes",
-                          "type": "block",
-                          "content": {
-                            "mod": "changes",
+                            "mod": "herdr-home-files",
                             "props": {
                               "bare": true
                             }
@@ -422,7 +413,15 @@
         {
           "id": "work-bottom",
           "type": "row",
-          "children": [],
+          "children": [
+            {
+              "id": "keys",
+              "type": "block",
+              "content": {
+                "mod": "herdr-home-keys"
+              }
+            }
+          ],
           "size": {
             "px": 8
           }

@@ -1,0 +1,25 @@
+// What the app's own actions do, for the list. An action missing here shows the
+// app's English description instead.
+export const LABELS = {
+  "app.quit": "Herdr 종료", "app.hide": "Herdr 가리기", "app.hide_others": "다른 앱 가리기",
+  "app.palette": "명령 팔레트", "app.settings": "설정", "app.help": "기본 단축키 도움말",
+  "app.zoom_in": "확대", "app.zoom_out": "축소", "app.zoom_reset": "원래 크기로",
+  "window.minimize": "창 최소화",
+  "layout.switch": "다음 레이아웃으로 전환", "layout.toggle:sidebar": "사이드바 열고 닫기",
+  "mod.open:picker": "빠른 이동 창 열기",
+  "space.new": "새 space", "space.next": "다음 space", "space.prev": "이전 space",
+  "space.rename": "space 이름 바꾸기", "space.select:#": "N번째 space 선택",
+  "tab.new": "새 탭", "tab.close": "탭 닫기", "tab.next": "다음 탭", "tab.prev": "이전 탭",
+  "tab.rename": "탭 이름 바꾸기", "tab.select:#": "N번째 탭 선택",
+  "agent.next": "다음 agent", "agent.prev": "이전 agent",
+  "pane.split:right": "pane 오른쪽으로 분할", "pane.split:down": "pane 아래로 분할",
+  "pane.close": "pane 닫기", "pane.zoom": "pane 크게 보기 / 되돌리기",
+  "pane.go:left": "왼쪽 pane으로 이동", "pane.go:right": "오른쪽 pane으로 이동 (맨 끝이면 Files 패널)",
+  "pane.go:up": "위쪽 pane으로 이동", "pane.go:down": "아래쪽 pane으로 이동",
+  "pane.swap:left": "왼쪽 pane과 자리 바꾸기", "pane.swap:right": "오른쪽 pane과 자리 바꾸기",
+  "pane.swap:up": "위쪽 pane과 자리 바꾸기", "pane.swap:down": "아래쪽 pane과 자리 바꾸기",
+  "terminal.search": "터미널에서 찾기", "terminal.select_all": "전체 선택", "terminal.copy": "복사",
+  "terminal.paste": "붙여넣기", "terminal.paste_image": "이미지 붙여넣기",
+  "send:\u001bb": "이전 단어로", "send:\u001bf": "다음 단어로", "send:\u0017": "앞 단어 지우기",
+  "send:\u0001": "줄 맨 앞으로", "send:\u0005": "줄 맨 끝으로", "send:\u0015": "커서 앞 모두 지우기",
+};

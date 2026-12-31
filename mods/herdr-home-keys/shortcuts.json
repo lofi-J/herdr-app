@@ -1,0 +1,18 @@
+{
+  "actions": {
+    "herdr-home-keys.pane-#": "N번째 pane으로 이동",
+    "herdr-home-keys.pane-prev": "이전 pane",
+    "herdr-home-keys.pane-next": "다음 pane",
+    "herdr-home-keys.close": "pane 닫기 (마지막 pane이면 탭 닫기)",
+    "herdr-home-keys.close-tab": "탭 닫기",
+    "herdr-home-keys.editor": "텍스트 에디터를 새 탭으로 열기",
+    "herdr-home-keys.files": "Files 패널 열고 닫기 (열면 포커스 이동)",
+    "mod.open:lofi-j-board": "상태판 열기",
+    "lofi-j-editor.save": "저장",
+    "lofi-j-editor.saveas": "다른 이름으로 저장",
+    "lofi-j-editor.close": "파일 닫기",
+    "lofi-j-editor.next": "다음 파일",
+    "lofi-j-editor.prev": "이전 파일"
+  },
+  "sections": { "mod:lofi-j-editor": "텍스트 에디터" }
+}

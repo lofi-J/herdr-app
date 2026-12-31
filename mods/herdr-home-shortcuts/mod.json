@@ -1,0 +1,2 @@
+{ "place": "none", "title": "단축키", "overlay": { "width": 640, "height": 640 },
+  "palette": [{ "title": "단축키 모아보기", "command": "mod.open", "args": { "name": "herdr-home-shortcuts" }, "words": "shortcuts keys keybinds 단축키 설정" }] }
