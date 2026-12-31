@@ -1,23 +1,18 @@
-// The sidebar's top row: sheet-side's search field without its fold button
-// (the sidebar only opens and closes, with cmd-b).
+// The sidebar's top row: the logo and the layout's name (its "title"), over a line.
+// Both follow the row's height, "sidebar-top" in layouts/jera.json: that one number sets all.
 import { View, div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { keys, run, theme, window } from "herdr";
+import { layout, settings, theme, window } from "herdr";
+
+const TOP = 14, BOTTOM = 14, LINE = 1;
 
 export default class Top extends View {
   render() {
-    const t = theme(), w = window();
-    // With the macOS window buttons on this row, sheet-side draws the field under them, over Spaces.
-    if (w?.platform === "macos" && !w.fullscreen) return div().size_full();
-    const chord = keys().find(k => k.section === "global" && k.action === "app.palette")?.keys;
-    const hint = chord?.replace("ctrl-", "⌃").replace("alt-", "⌥").replace("shift-", "⇧").replace("cmd-", "⌘")
-      .replace("⌘⇧", "⇧⌘").replace(/.$/, key => key.toUpperCase());
-    return h_flex().size_full().pt(11).px(10).items_center()
-      .child(h_flex().id("top-search").h(28).flex_1().min_w(0).items_center().px(9).gap(8).rounded(7)
-        .bg(t.hover).text_color(t.dim).hover(s => s.bg(t.selected).text_color(t.foreground)).cursor_pointer()
-        .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(() => run("app.palette"))
-        .child(image("frame/welcome/herdr.png").size(16).rounded(4).flex_none())
-        .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Search or run"))
-        .when(Boolean(hint), el => el.child(div().flex_none().text_size(11).child(hint))));
+    const w = window(), lights = w?.platform === "macos" && !w.fullscreen; // the window buttons sit on this row
+    const size = Math.max(16, (this.height ?? 53) - TOP - BOTTOM - LINE);
+    return h_flex().id("top").size_full().pt(TOP).pb(BOTTOM).pl(lights ? 84 : 16).items_start().gap(size / 3).border_b(LINE).border_color(theme().border)
+      .on_size_change((box, cx) => { this.height = box.height / (Number(settings().zoom) || 1); cx.notify(); })
+      .child(image("mods/herdr-home-top/logo.png").size(size).rounded(Math.round(size / 5)).flex_none())
+      .child(h_flex().h(size).flex_1().min_w(0).items_center().child(div().truncate().font_family("Didot").text_size(size * 0.69).text_color(theme().foreground).child(layout()?.title ?? "")));
   }
 }
