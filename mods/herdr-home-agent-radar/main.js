@@ -21,7 +21,7 @@ const SIZES = {
 const CARD = 50, GAP = 8, WIRE = 64, NAMES = 460, INDENT = 26;
 const RANGES = [2, 4, 8, 12, 20, 32].map(m => m * 60000); // quarters read well
 // What the time line shows, each with a theme color or one of its own.
-const SPANS = [["think", "생각", "ansi4"], ["tool", "도구 실행", "#966746"], ["agent", "서브에이전트 대기", "dim"], ["wait", "내 응답 대기", "working"], ["block", "차단·반복 실패", "blocked"]];
+const SPANS = [["think", "생각", "ansi4"], ["tool", "도구 실행", "#966746"], ["agent", "서브에이전트 대기", "#c0a6e4"], ["wait", "내 응답 대기", "working"], ["block", "차단·반복 실패", "blocked"]];
 // A node's state as its badge, its border and its dot show it.
 const STATES = {
   wait: { label: "응답 대기", color: "working", edge: "" },
