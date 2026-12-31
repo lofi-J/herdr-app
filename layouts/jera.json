@@ -225,10 +225,12 @@
           "sidebar": {
             "background": "#07051ab8"
           },
+          "work": {
+            "background": "#09061ed0"
+          },
           "sheet": {
-            "background": "#09061ed0",
-            "corners": null,
-            "radius": 11
+            "background": "#00000000",
+            "corners": null
           },
           "main": {
             "background": "#00000000",
