@@ -1,3 +1,4 @@
+// The same file as in mods/herdr-home-agent-flow (a mod can't import another's): change both.
 // Shows one of Claude Code's own sub-agents, or its main conversation, in its terminal.
 // They have no terminal of their own: Claude Code lists them under its prompt
 //   ⏺ main                      ⏺ the one shown, ❯ where its list's pointer is

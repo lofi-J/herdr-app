@@ -1,3 +1,4 @@
+// The same file as in mods/herdr-home-agent-flow (a mod can't import another's): change both.
 // Each agent's session name and model, read from the agent's own files on its machine:
 // - Claude Code: ~/.claude/sessions/<pid>.json (name, session id), and the model of the
 //   last answer in that session's transcript.

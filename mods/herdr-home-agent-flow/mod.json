@@ -1,0 +1,2 @@
+{ "place": "none", "title": "Agent Flow", "overlay": { "kind": "window" },
+  "palette": [{ "title": "Agent Flow", "command": "mod.open", "args": { "name": "herdr-home-agent-flow" }, "words": "agents flow blocked waiting loop 승인 대기 병목 반복" }] }

@@ -1,0 +1,5 @@
+{
+  "actions": {
+    "mod.open:herdr-home-agent-flow": "Agent Flow 열고 닫기 (병목과 흐름, 창 안에서 Esc 닫기, 1 2 3 크기)"
+  }
+}
