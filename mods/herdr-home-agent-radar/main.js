@@ -1,4 +1,4 @@
-// Agent Flow: a window over the layout that shows what every agent is doing, who started
+// Agent Radar: a window over the layout that shows what every agent is doing, who started
 // whom, and where it's stuck: on the person, or trying the same thing again and again.
 // - Status and what is asked: Herdr, for every agent on every machine.
 // - Sub-agents, loops and time: scan.py, from Claude Code's records here, while this is open.
@@ -12,7 +12,7 @@ import { screen } from "./screen.js";
 import { Sessions } from "./sessions.js";
 import { show } from "./views.js";
 
-const POLL = 2000, SIZE = "agent-flow.size", ME = "mods/herdr-home-agent-flow";
+const POLL = 2000, SIZE = "agent-radar.size", ME = "mods/herdr-home-agent-radar";
 const SIZES = {
   s: { label: "작게: 병목과 세션 상태", width: 460, height: 560 },
   m: { label: "중간: 흐름도", width: 960, height: 700 },
@@ -26,7 +26,7 @@ const clock = ms => { const d = new Date(ms); return `${d.getHours()}:${String(d
 
 let latest = {}; // what the last window found, so the next one starts with it
 
-export default class AgentFlow extends View {
+export default class AgentRadar extends View {
   init(_props, cx) {
     this.found = latest; this.error = null; this.read = false;
     this.sessions = new Sessions(cx);
@@ -62,7 +62,7 @@ export default class AgentFlow extends View {
   resize(size) {
     const order = Object.keys(SIZES), grows = order.indexOf(size) > order.indexOf(this.size);
     setShared(SIZE, size);
-    if (grows) { closeOverlay(props().overlay); run("mod.open", { name: "herdr-home-agent-flow" }); }
+    if (grows) { closeOverlay(props().overlay); run("mod.open", { name: "herdr-home-agent-radar" }); }
   }
 
   // To the agent's terminal, and there to its sub-agent's (or its main) view; then this closes.
@@ -99,17 +99,17 @@ export default class AgentFlow extends View {
       .tooltip(label).accessibility_label(label).on_mouse_down("left", stop).on_click(action).child(child);
     const mark = { s: [8, 7], m: [12, 9], l: [16, 12] };
 
-    return v_flex().id("flow").track_focus(this.handle).on_key_down((e, cx) => this.onKey(e, cx)).w(width).h(height).overflow_hidden()
+    return v_flex().id("radar").track_focus(this.handle).on_key_down((e, cx) => this.onKey(e, cx)).w(width).h(height).overflow_hidden()
       .bg(t.popover).text_size(13).text_color(t.foreground)
       .child(h_flex().h(44).pl(16).pr(8).gap(8).flex_none().items_center().border_b(1).border_color(t.border)
-        .child(svg(`${ME}/flow.svg`).size(15).text_color(t.dim))
-        .child(div().font_semibold().child("Agent Flow"))
+        .child(svg(`${ME}/icon.svg`).size(15).text_color(t.dim))
+        .child(div().font_semibold().child("Agent Radar"))
         .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(`세션 ${flow.roots.length} · 서브에이전트 ${flow.subs}`))
-        .children(Object.keys(SIZES).map((key, i) => button(`flow-size-${key}`, `${SIZES[key].label} (${i + 1})`, key === size, () => this.resize(key),
+        .children(Object.keys(SIZES).map((key, i) => button(`radar-size-${key}`, `${SIZES[key].label} (${i + 1})`, key === size, () => this.resize(key),
           div().w(mark[key][0]).h(mark[key][1]).rounded(2).border(1.5).border_color(key === size ? t.foreground : t.dim))))
         .child(div().w(1).h(16).mx(2).flex_none().bg(t.border))
-        .child(button("flow-close", "닫기 (Esc)", false, () => closeOverlay(props().overlay), svg("mods/workspace-chrome/x.svg").size(14))))
-      .child(v_flex().id("flow-body").flex_1().min_h(0).p(12).gap(10).overflow_y_scrollbar()
+        .child(button("radar-close", "닫기 (Esc)", false, () => closeOverlay(props().overlay), svg("mods/workspace-chrome/x.svg").size(14))))
+      .child(v_flex().id("radar-body").flex_1().min_h(0).p(12).gap(10).overflow_y_scrollbar()
         .when(Boolean(this.error), el => el.child(div().flex_none().text_size(12).text_color(t.blocked).child(`Claude Code 기록을 읽지 못했습니다: ${this.error}`)))
         .children(this.necks(t, flow, size))
         .children(size === "l" ? this.timeline(t, flow, width) : flow.roots.map(root => this.session(t, root, size === "m")))

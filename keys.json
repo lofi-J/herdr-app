@@ -176,7 +176,7 @@
     "cmd-shift-w": "herdr-home-keys.close-tab",
     "cmd-w": "herdr-home-keys.close",
     "cmd-shift-b": "mod.open:lofi-j-board",
-    "cmd-shift-f": "mod.open:herdr-home-agent-flow"
+    "cmd-shift-f": "mod.open:herdr-home-agent-radar"
   },
   "mod:lofi-j-editor": {
     "ctrl-s": "lofi-j-editor.save",

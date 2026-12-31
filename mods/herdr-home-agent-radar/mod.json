@@ -1,0 +1,2 @@
+{ "place": "none", "title": "Agent Radar", "overlay": { "kind": "window" },
+  "palette": [{ "title": "Agent Radar", "command": "mod.open", "args": { "name": "herdr-home-agent-radar" }, "words": "agents flow radar blocked waiting loop 승인 대기 병목 반복" }] }

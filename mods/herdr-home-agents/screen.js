@@ -1,4 +1,4 @@
-// The same file as in mods/herdr-home-agent-flow (a mod can't import another's): change both.
+// The same file as in mods/herdr-home-agent-radar (a mod can't import another's): change both.
 // A terminal's screen and keys through Herdr's own view of it, which must be showing.
 // Not through `hc keys`: that one holds every key until nobody has typed for 3 seconds.
 import { run, terminalRows } from "herdr";
