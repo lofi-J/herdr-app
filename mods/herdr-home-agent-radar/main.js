@@ -20,7 +20,8 @@ const SIZES = {
 };
 const CARD = 50, GAP = 8, WIRE = 64, NAMES = 460, INDENT = 26;
 const RANGES = [2, 4, 8, 12, 20, 32].map(m => m * 60000); // quarters read well
-const SPANS = [["think", "생각", "ansi4"], ["tool", "도구 실행", "ansi6"], ["agent", "서브에이전트 대기", "dim"], ["wait", "내 응답 대기", "working"], ["block", "차단·반복 실패", "blocked"]];
+// What the time line shows, each with a theme color or one of its own.
+const SPANS = [["think", "생각", "ansi4"], ["tool", "도구 실행", "#966746"], ["agent", "서브에이전트 대기", "dim"], ["wait", "내 응답 대기", "working"], ["block", "차단·반복 실패", "blocked"]];
 // A node's state as its badge, its border and its dot show it.
 const STATES = {
   wait: { label: "응답 대기", color: "working", edge: "" },
@@ -127,7 +128,7 @@ export default class AgentRadar extends View {
       // What the time line's colors mean; it stays while the list scrolls.
       .when(size === "l" && flow.roots.length > 0, el => el.child(h_flex().h(34).px(16).gap(16).flex_none().items_center().justify_end().border_t(1).border_color(t.border)
         .text_size(12).text_color(t.muted).children(SPANS.map(([, label, color]) =>
-          h_flex().gap(6).items_center().child(div().size(10).rounded(3).bg(t[color])).child(label)))));
+          h_flex().gap(6).items_center().child(div().size(10).rounded(3).bg(t[color] ?? color)).child(label)))));
   }
 
   icon(node, size, t) {
@@ -266,7 +267,7 @@ export default class AgentRadar extends View {
 
   lane(t, node, more, { from, now, range, width }) {
     const x = ms => Math.max(0, Math.min(width, (ms - from) / range * width));
-    const bar = (kind, a, b, min) => { const left = Math.min(x(a), width - min); return div().absolute().top(0).h(18).left(left).w(Math.max(min, x(b) - left)).rounded(2).bg(t[SPANS.find(s => s[0] === kind)[2]]); };
+    const bar = (kind, a, b, min) => { const left = Math.min(x(a), width - min), tint = SPANS.find(s => s[0] === kind)[2]; return div().absolute().top(0).h(18).left(left).w(Math.max(min, x(b) - left)).rounded(2).bg(t[tint] ?? tint); };
     const seen = node.spans.filter(s => (s[2] ?? now) > from).map(([k, a, b]) => [k, a, b ?? now]);
     // Those that say where it's stuck go on top, and never vanish.
     const over = k => k === "block" || k === "wait";
