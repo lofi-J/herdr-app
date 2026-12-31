@@ -16,11 +16,20 @@ const POLL = 2000, SIZE = "agent-radar.size", ME = "mods/herdr-home-agent-radar"
 const SIZES = {
   s: { label: "작게: 병목과 세션 상태", width: 460, height: 560 },
   m: { label: "중간: 흐름도", width: 960, height: 700 },
-  l: { label: "크게: 흐름도와 시간", width: 1360, height: 820 },
+  l: { label: "크게: 흐름도와 시간", width: 1360, height: 820, grows: true }, // halfway to filling the app's window
 };
-const CARD = 50, GAP = 8, WIRE = 64, NAMES = 430, INDENT = 26;
+const CARD = 50, GAP = 8, WIRE = 64, NAMES = 460, INDENT = 26;
 const RANGES = [2, 4, 8, 12, 20, 32].map(m => m * 60000); // quarters read well
 const SPANS = [["think", "생각", "ansi4"], ["tool", "도구 실행", "ansi6"], ["agent", "서브에이전트 대기", "dim"], ["wait", "내 응답 대기", "working"], ["block", "차단·반복 실패", "blocked"]];
+// A node's state as its badge, its border and its dot show it.
+const STATES = {
+  wait: { label: "응답 대기", color: "working", edge: "" },
+  loop: { label: "반복 실패", color: "blocked", edge: "" },
+  work: { label: "실행 중", color: "ansi6", edge: "90" },
+  unseen: { label: "Done", color: "done", edge: "90" },
+  idle: { label: "Idle", color: "muted" },
+  done: { label: "완료", color: "muted" },
+};
 const stop = (_e, cx) => cx.stop_propagation();
 const clock = ms => { const d = new Date(ms); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
@@ -84,10 +93,11 @@ export default class AgentRadar extends View {
 
   // As designed, or what the app's window has room for.
   box(size) {
-    const { width, height } = SIZES[size];
+    const { width, height, grows } = SIZES[size];
     if (checking()) return { width, height };
     const room = globalThis.window.viewport_size(), zoom = Number(settings().zoom) || 1;
-    return { width: Math.min(width, Math.floor(room.width / zoom) - 32), height: Math.min(height, Math.floor(room.height / zoom) - 32) };
+    const fit = (own, all) => Math.floor(Math.min(grows ? Math.max(own, (own + all - 64) / 2) : own, all - 32));
+    return { width: fit(width, room.width / zoom), height: fit(height, room.height / zoom) };
   }
 
   render() {
@@ -113,7 +123,11 @@ export default class AgentRadar extends View {
         .when(Boolean(this.error), el => el.child(div().flex_none().text_size(12).text_color(t.blocked).child(`Claude Code 기록을 읽지 못했습니다: ${this.error}`)))
         .children(this.necks(t, flow, size))
         .children(size === "l" ? this.timeline(t, flow, width) : flow.roots.map(root => this.session(t, root, size === "m")))
-        .when(!flow.roots.length && this.read, el => el.child(div().px(2).text_color(t.dim).child("지금 일하는 agent가 없습니다"))));
+        .when(!flow.roots.length && this.read, el => el.child(div().px(2).text_color(t.dim).child("열려 있는 agent가 없습니다"))))
+      // What the time line's colors mean; it stays while the list scrolls.
+      .when(size === "l" && flow.roots.length > 0, el => el.child(h_flex().h(34).px(16).gap(16).flex_none().items_center().justify_end().border_t(1).border_color(t.border)
+        .text_size(12).text_color(t.muted).children(SPANS.map(([, label, color]) =>
+          h_flex().gap(6).items_center().child(div().size(10).rounded(3).bg(t[color])).child(label)))));
   }
 
   icon(node, size, t) {
@@ -177,22 +191,30 @@ export default class AgentRadar extends View {
 
   // ---- Who started whom -------------------------------------------------------------
 
+  badge(t, state) {
+    const { label, color } = STATES[state], c = t[color];
+    const sign = state === "work" ? svg("mods/workspace-chrome/spinner.svg").size(10).text_color(c).spin(900)
+      : state === "done" ? svg("mods/workspace-chrome/check.svg").size(10).text_color(c)
+      : state === "idle" ? div().size(7).rounded_full().border(1.5).border_color(c) : div().size(7).rounded_full().bg(c);
+    return h_flex().h(19).px(7).gap(5).flex_none().items_center().rounded(6).bg(c + "26").text_size(11).font_semibold().text_color(c).child(sign).child(label);
+  }
+
   card(t, node, dots) {
-    const color = { wait: t.working, loop: t.blocked }[node.state], done = node.state === "done";
-    const right = done ? "" : node.wait ? `응답 대기 ${lasted(Date.now() - node.wait.since)}` : node.loop ? `↻ ${node.loop.attempts}회 · ${lasted(Date.now() - node.loop.since)}`
-      : node.total ? `${node.ended}/${node.total} 완료` : lasted(Date.now() - node.start);
-    return h_flex().id(`node-${node.key}`).h(CARD).w_full().min_w(0).flex_none().px(10).gap(9).items_center().rounded(8).bg(t.raised)
-      .border(color ? 1.5 : 1).border_color(color ?? t.border).when(done, el => el.opacity(0.55)).cursor_pointer().hover(s => s.bg(t.hover))
+    const { state } = node, { color, edge } = STATES[state], strong = edge === "", now = Date.now();
+    const detail = { wait: () => lasted(now - node.wait.since), loop: () => `${node.loop.attempts}회 · ${lasted(now - node.loop.since)}`,
+      work: () => node.total ? `${node.ended}/${node.total} 완료` : lasted(now - node.start), done: () => "" }[state]?.() ?? (node.since ? lasted(now - node.since) : "");
+    return h_flex().id(`node-${node.key}`).h(CARD).w_full().min_w(0).flex_none().pl(10).pr(8).gap(9).items_center().rounded(8).bg(t.raised)
+      .border(strong ? 1.5 : 1).border_color(edge === undefined ? t.border : t[color] + edge).when(state === "done", el => el.opacity(0.6)).cursor_pointer().hover(s => s.bg(t.hover))
       .on_mouse_down("left", stop).on_click((_e, cx) => this.open(node, cx))
       .child(this.icon(node, 18, t))
       .child(v_flex().flex_1().min_w(0)
-        .child(h_flex().gap(6).items_center().child(div().min_w(0).truncate().child(node.name))
+        .child(h_flex().gap(6).items_center().child(div().min_w(0).truncate().text_color(state === "idle" ? t.muted : t.foreground).child(node.name))
           .child(div().flex_none().text_size(12).text_color(t.dim).child(node.model ?? "")))
         .child(div().truncate().text_size(11.5).text_color(t.muted).child(node.doing)))
       .when(dots, el => el.child(h_flex().flex_none().gap(4).children(node.children.slice(0, 8).map(c =>
-        div().size(8).rounded_full().bg({ loop: t.blocked, done: t.input, work: t.ansi6 }[c.state])))))
-      .child(done ? svg("mods/workspace-chrome/check.svg").size(13).flex_none().text_color(t.dim)
-        : div().flex_none().text_size(11.5).text_color(color ?? t.dim).child(right));
+        div().size(8).rounded_full().bg(c.state === "done" ? t.input : t[STATES[c.state].color])))))
+      .child(v_flex().flex_none().items_end().gap(1).child(this.badge(t, state))
+        .when(Boolean(detail), el => el.child(div().text_size(11).line_height("15px").text_color(strong ? t[color] : t.dim).child(detail))));
   }
 
   session(t, root, graph) {
@@ -229,7 +251,7 @@ export default class AgentRadar extends View {
 
   timeline(t, { roots, all, now }, width) {
     if (!roots.length) return [];
-    const past = now - Math.min(...all.map(n => n.start)), range = RANGES.find(r => r >= past) ?? RANGES.at(-1), from = now - range;
+    const busy = all.filter(n => n.state !== "idle" && n.state !== "unseen"), past = busy.length ? now - Math.min(...busy.map(n => n.start)) : Infinity, range = RANGES.find(r => r >= past) ?? RANGES.at(-1), from = now - range;
     const lane = width - 24 - 22 - NAMES - 14 - 10; // the scrollbar's too
     // more: for each level over it, whether that one's line goes on below.
     const rows = (node, more) => [this.lane(t, node, more, { from, now, range, width: lane }),
@@ -239,8 +261,6 @@ export default class AgentRadar extends View {
         .children([1, 0.75, 0.5, 0.25, 0].map(f => div().child(f ? `${lasted(range * f).replace(/ 0초$/, "")} 전` : "지금")))),
       ...roots.map(root => v_flex().flex_none().px(10).py(8).gap(6).rounded(10).border(1).border_color(t.border)
         .child(div().px(2).text_size(11.5).text_color(t.dim).child(root.space)).children(rows(root, []))),
-      h_flex().flex_none().px(4).gap(16).text_size(12).text_color(t.muted).children(SPANS.map(([, label, color]) =>
-        h_flex().gap(6).items_center().child(div().size(10).rounded(3).bg(t[color])).child(label))),
     ];
   }
 
@@ -263,6 +283,6 @@ export default class AgentRadar extends View {
       .child(seen.length ? div().relative().w(width).h(18).flex_none().rounded(4).overflow_hidden().bg(t.foreground + "0a")
         .when(Boolean(node.loop) && !node.end, el => el.child(div().absolute().top(0).h(18).left(x(node.loop.since)).w(width - x(node.loop.since)).bg(t.blocked + "38")))
         .children(spans.map(([k, a, b]) => bar(k, a, b, over(k) ? 4 : 1)))
-        : div().w(width).flex_none().text_size(11.5).text_color(t.dim).child(node.agent.program?.key?.startsWith("claude") && !node.agent.address.includes("/") ? "아직 기록 없음" : "상태만 표시 (시간 기록 없음)"));
+        : div().w(width).flex_none().text_size(11.5).text_color(t.dim).child(node.agent.program?.key?.startsWith("claude") && !node.agent.address.includes("/") ? (node.state === "idle" || node.state === "unseen" ? "이 시간에는 활동 없음" : "아직 기록 없음") : "상태만 표시 (시간 기록 없음)"));
   }
 }

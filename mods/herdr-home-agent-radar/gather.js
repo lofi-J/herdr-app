@@ -1,6 +1,7 @@
 // Herdr's agents and scan.py's findings as one tree per session, and its bottlenecks.
 // A node: { key, agent, sub, name, model, doing, state, start, end, spans, loop, wait, children }
-// state: "wait" (for the person), "loop", "work" or "done".
+// state: "wait" (for the person), "loop", "work", "done" (a finished sub-agent), or for a
+// session with nothing to do "unseen" (it finished, not looked at yet) and "idle".
 import { agents, terminals } from "herdr";
 import { LOOPS, explain } from "./reasons.js";
 import { modelName } from "./sessions.js";
@@ -12,6 +13,7 @@ const doing = pending => pending.length ? [toolName(pending.at(-1).tool), pendin
 
 export function lasted(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60);
+  if (m >= 1440) return `${Math.floor(m / 1440)}일 ${Math.floor(m % 1440 / 60)}시간`;
   return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : m ? `${m}분 ${s % 60}초` : `${s}초`;
 }
 
@@ -20,13 +22,13 @@ export function gather(found, sessions) {
   for (const agent of agents()) {
     const own = found[agent.address] ?? NOTHING, known = sessions.get(agent.address);
     const running = own.subs.filter(s => !s.end);
-    if (agent.status !== "working" && agent.status !== "blocked" && !running.length) continue;
+    const active = agent.status === "working" || agent.status === "blocked", rests = !active && !running.length;
     const report = reports.get(agent.address);
     const root = {
       key: agent.address, agent, sub: null, model: modelName(own.model) ?? known.model ?? null, space: agent.space_name,
       name: known.name || agent.title.replace(/^[^\p{L}\p{N}]+/u, "") || agent.program?.name || agent.address,
-      start: own.start || agent.since || now, end: null, spans: own.spans, loop: own.loops[0] ?? null, wait: null, children: [],
-      total: running.length + own.ended, ended: own.ended,
+      start: own.start || agent.since || now, end: null, spans: own.spans, loop: active ? own.loops[0] ?? null : null, wait: null, children: [],
+      total: rests ? 0 : running.length + own.ended, ended: own.ended, since: agent.since,
     };
     const waitsForSubs = running.length > 0 && own.pending.every(p => p.tool === "Agent" || p.tool === "Task");
     root.doing = waitsForSubs ? `서브에이전트 ${running.length}개를 기다리는 중` : own.pending.length ? doing(own.pending) : short(report?.msg ?? "", 120) || doing([]);
@@ -42,14 +44,17 @@ export function gather(found, sessions) {
       root.spans = own.spans.filter(s => s[1] < root.wait.since).map(([k, a, b]) => [k === "wait" ? "think" : k, a, Math.min(b ?? now, root.wait.since)]);
       root.spans.push(["wait", root.wait.since, null]);
     } else if (agent.status !== "working") root.spans = own.spans.filter(s => s[2] !== null);
-    root.state = root.wait ? "wait" : root.loop ? "loop" : "work";
+    root.state = root.wait ? "wait" : root.loop ? "loop" : !rests ? "work" : agent.status === "done" ? "unseen" : "idle";
+    if (rests) root.doing = root.state === "unseen" ? "작업 완료, 아직 확인하지 않음" : "다음 요청을 기다리는 중";
 
-    const nodes = new Map(own.subs.map(sub => [sub.id, {
+    // As in the sidebar: what a resting session's sub-agents did is over.
+    const subs = rests ? [] : own.subs;
+    const nodes = new Map(subs.map(sub => [sub.id, {
       key: `${agent.address}-${sub.id}`, agent, sub, name: sub.name, model: modelName(sub.model), start: sub.start, end: sub.end || null, spans: sub.spans,
       loop: sub.loops[0] ?? null, wait: null, children: [], state: sub.end ? "done" : sub.loops.length ? "loop" : "work",
       doing: sub.end ? `${sub.stopped ? "중단됨" : "완료"} · ${lasted(sub.end - sub.start)}` : doing(sub.pending),
     }]));
-    for (const sub of own.subs) {
+    for (const sub of subs) {
       const parent = nodes.get(sub.parent), node = nodes.get(sub.id);
       node.parent = parent && parent !== node ? parent : root;
       node.parent.children.push(node);
@@ -66,7 +71,8 @@ export function gather(found, sessions) {
     ...all.filter(n => n.loop && !n.wait).sort((a, b) => b.loop.attempts - a.loop.attempts || a.loop.since - b.loop.since),
   ].map(node => describe(node, now));
   const weight = r => Math.min(...necks.map((n, i) => n.node.root === r ? i : Infinity), Infinity);
-  roots.sort((a, b) => weight(a) === weight(b) ? 0 : weight(a) - weight(b));
+  const rest = r => ["unseen", "idle"].indexOf(r.state); // -1: at work
+  roots.sort((a, b) => weight(a) === weight(b) ? rest(a) - rest(b) || (rest(a) < 0 ? 0 : (b.since ?? 0) - (a.since ?? 0)) : weight(a) - weight(b));
   return { roots, all, necks, subs: all.length - roots.length, now };
 }
 
