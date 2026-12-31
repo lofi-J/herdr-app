@@ -26,11 +26,12 @@ export default class Top extends View {
     if (!agents().some(a => a.status === "working")) return picture;
     // The light is text: letters change 60 times a second, a turning svg only 30. Tails of
     // many lengths lie over each other, so it fades towards its end.
+    const tail = (t.beam ?? t.ansi6).slice(0, 7), head = (t.beam_head ?? t.foreground).slice(0, 7);
     const box = size * BOX, out = (box - size) / 2;
     const layer = color => div().absolute().left(-out).top(-out).size(box).font_family("Herdr Home Beam")
       .text_size(box).line_height(`${box}px`).whitespace_nowrap().text_color(color);
     return div().relative().size(size).flex_none().child(picture)
       .child(layer(t.border).child("\ue000"))
-      .children(LIGHT.map((list, i) => layer(i < HEADS ? "#ffffff80" : `${t.ansi6.slice(0, 7)}30`).frames(list, 16)).reverse());
+      .children(LIGHT.map((list, i) => layer(i < HEADS ? head + "80" : tail + "30").frames(list, 16)).reverse());
   }
 }

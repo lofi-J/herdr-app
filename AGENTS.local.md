@@ -12,6 +12,13 @@
 - 오른쪽 패널에 기능을 더할 때는 `layouts/jera.json`의 `panel-body`에 블록을
   추가하고 `mods/herdr-home-tabs/panels.js`에 이름, 아이콘, 단축키 동작(`action`)을
   적는다. 오른쪽 위 패널 메뉴에 단축키와 함께 나온다. 탭 바에 버튼을 따로 늘리지 않는다.
+- **Jera의 색은 `themes/jera-*.json`(light, dark, city, neon)에서 정한다.** mod에는 `#rrggbb`를 직접 쓰지 않고
+  `theme()`의 이름을 쓴다. 앱에 없는 색은 `colors`에 새 이름으로 더하고(`radar_tool`,
+  `beam` 등) mod에서는 그 이름이 없는 테마를 위해 `t.radar_tool ?? "#966746"`처럼 읽는다.
+  - 새 색 이름은 모든 파일에 넣는다. 테마를 늘릴 때는 `themes/jera-dark.json`을 `themes/jera-<이름>.json`으로 복사해 고친다.
+    테마 선택 창(명령 팔레트의 "테마 변경", `mods/herdr-home-theme`)에 저절로 나온다.
+  - 배경 그림과 투명도는 테마가 아니라 `layouts/jera.json`의 옵션 `backdrop`이 정한다.
+    값 이름이 테마의 `<이름>`과 같으면 그 테마를 고를 때 함께 켜진다(`neon`).
 - 터미널 글꼴은 `Sarasa Term K` Light(굵은 글씨는 SemiBold)다. 파일은 `fonts/`에 있고
   git에는 없다. 없으면 `font-sarasa-gothic`(Homebrew)의 ttc에서 두 굵기만 꺼내 넣는다.
   `Sarasa Mono K`는 `…`, `↓`가 두 칸이라 옆 글자와 붙는다.

@@ -9,6 +9,10 @@
 /layouts/*
 !/layouts/jera.json
 
+!/themes/
+/themes/*
+!/themes/jera-*.json
+
 !/mods/
 /mods/*
 !/mods/herdr-home-*/

@@ -4,6 +4,10 @@
   "font_weight_bold": 600,
   "terminal_line_height": 1.15,
   "title": "Jera",
+  "theme": {
+    "light": "jera-light",
+    "dark": "jera-dark"
+  },
   "id": "root",
   "cloned_from": {
     "name": "main",
@@ -193,6 +197,53 @@
           "label": "Folded"
         }
       ]
+    },
+    "backdrop": {
+      "kind": "choice",
+      "label": "배경 그림",
+      "description": "창 뒤에 까는 그림. 테마 변경에서 Neon을 고르면 함께 켜집니다.",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "없음"
+        },
+        {
+          "value": "neon",
+          "label": "네온 도시"
+        }
+      ],
+      "set": {
+        "neon": {
+          "root": {
+            "background": {
+              "image": "mods/herdr-home-theme/neon-city.jpg",
+              "fit": "cover"
+            },
+            "terminal_opacity": 0
+          },
+          "sidebar": {
+            "background": "#07051ab8"
+          },
+          "sheet": {
+            "background": "#09061ed0",
+            "corners": null,
+            "radius": 11
+          },
+          "main": {
+            "background": "#00000000",
+            "content": {
+              "pane": {
+                "background": "#00000000",
+                "border": {
+                  "width": 1,
+                  "color": "#00000000"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "type": "row",

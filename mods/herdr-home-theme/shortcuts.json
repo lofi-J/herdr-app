@@ -1,0 +1,10 @@
+{
+  "title": "테마 변경 (명령 팔레트에서 열기)",
+  "order": 50,
+  "keys": [
+    { "keys": "up down", "does": "테마 미리 보기" },
+    { "keys": "enter", "does": "고른 테마 적용" },
+    { "keys": "escape", "does": "원래 테마로 되돌리고 닫기" }
+  ],
+  "actions": { "mod.open:herdr-home-theme": "테마 변경 창 열고 닫기" }
+}
