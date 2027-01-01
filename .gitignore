@@ -17,9 +17,6 @@
 /mods/*
 !/mods/herdr-home-*/
 
-# Someone else's picture: it stays on this computer (source in AGENTS.local.md).
-/mods/herdr-home-theme/candle.jpg
-
 # Written again by Herdr on every start.
 *.d.ts
 jsconfig.json

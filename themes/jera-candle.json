@@ -22,7 +22,6 @@
     "#fffaf0"
   ],
   "colors": {
-    "background": "#17100b00",
     "canvas": "#120c08",
     "chrome": "#140c08",
     "surface": "#17100b",
@@ -47,6 +46,11 @@
     "unknown": "#ad977c",
     "radar_tool": "#b9713c",
     "radar_subagent": "#c9a8e0",
+    "veil_5": "#140c08f2",
+    "veil_10": "#140c08e6",
+    "veil_20": "#140c08cc",
+    "veil_30": "#140c08b2",
+    "veil_40": "#140c0899",
     "beam": "#ff8a2b",
     "beam_head": "#ffe9b0"
   }

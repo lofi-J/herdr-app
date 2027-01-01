@@ -1,0 +1,2 @@
+{ "place": "none", "title": "배경", "overlay": { "kind": "window", "width": 420 },
+  "palette": [{ "title": "배경 변경", "command": "mod.open", "args": { "name": "herdr-home-backdrop" }, "words": "background wallpaper picture image opacity 그림 이미지 투명도" }] }

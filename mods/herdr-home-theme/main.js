@@ -2,19 +2,14 @@
 // the whole window; Enter keeps it, and closing any other way brings the old one back.
 // The app keeps one theme for light and one for dark, and settings.json's "appearance" says
 // which shows (absent: the system's). So a theme of the other kind changes that too.
-// candle.jpg is the picture behind the Candle theme (AGENTS.local.md says where to get it).
+// The picture behind the window (mods/herdr-home-backdrop) stays, except with themes that lack its tint.
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { appHome, checking, closeOverlay, layout, notify, props, readTextFile, run, settings, shared, theme, themes, writeTextFile } from "herdr";
+import { appHome, checking, closeOverlay, notify, props, readTextFile, run, settings, shared, theme, themes, writeTextFile } from "herdr";
 
-const HIDDEN = ["win98"]; // made for its own layout only
 const OWN = "jera-";
 const SWATCHES = ["chrome", "background", "accent", "ansi1", "ansi2", "ansi3", "ansi5", "ansi6"];
 const FILE = () => appHome() + "/settings.json";
-
-// The layout option "backdrop" has a picture for some themes, by the theme's name.
-const pictures = () => layout()?.options?.backdrop?.choices?.map(c => c.value) ?? [];
-const pictureOf = name => { const own = name.slice(OWN.length); return name.startsWith(OWN) && pictures().includes(own) ? own : undefined; };
 
 const lookIn = (all, name) => ({ appearance: all.appearance, backdrop: all.layouts?.[name]?.backdrop });
 // Writes both to settings.json, undefined taking one out. The app writes this file too, so try again.
@@ -48,10 +43,11 @@ export default class Theme extends View {
     this.ready = readTextFile(FILE()).then(text => { this.before.look = lookIn(JSON.parse(text ?? "{}"), this.layout); });
   }
 
-  // Jera's own first, then by name.
+  // Only the themes made for this layout: called like it, or "<layout>-<name>". All, if it has none.
   list() {
-    const own = x => x.name.startsWith(OWN) ? 0 : 1;
-    return themes().filter(x => !HIDDEN.includes(x.name)).sort((a, b) => own(a) - own(b) || a.name.localeCompare(b.name));
+    const all = themes().sort((a, b) => a.name.localeCompare(b.name));
+    const own = all.filter(x => x.name === this.layout || x.name.startsWith(this.layout + "-"));
+    return own.length ? own : all;
   }
 
   go(i, cx) {
@@ -72,7 +68,7 @@ export default class Theme extends View {
         const name = this.wanted, light = themes().find(x => x.name === name)?.light;
         run("app.theme", { name });
         // Back to the kind it opened with: what was set then, so that it still follows the system.
-        await setLook(this.layout, name === this.before.name ? this.before.look : { backdrop: pictureOf(name),
+        await setLook(this.layout, name === this.before.name ? this.before.look : { backdrop: name.startsWith(OWN) ? this.before.look.backdrop : undefined,
           appearance: light === !this.before.isDark ? this.before.look.appearance : light ? "light" : "dark" });
         this.applied = name;
       }
@@ -111,7 +107,6 @@ export default class Theme extends View {
       .when(x.name === this.before.name, el => el.child(div().flex_none().text_size(11).text_color(t.dim).child("사용 중")))
       .child(h_flex().flex_none().rounded(5).overflow_hidden().border_1().border_color(t.border)
         .children(SWATCHES.map(name => div().w(13).h(16).bg(x.colors[name]))));
-    const own = list.filter(x => x.name.startsWith(OWN)).length;
     return v_flex().id("themes").track_focus(this.handle).w(420).p(12).gap(8).bg(t.popover).text_size(13).text_color(t.foreground)
       .on_key_down((e, cx) => {
         const move = { up: -1, down: 1 }[e.key];
@@ -123,7 +118,7 @@ export default class Theme extends View {
       })
       .child(div().px(10).pt(4).pb(2).text_size(15).font_semibold().child("테마"))
       .child(v_flex().id("theme-list").max_h(500).overflow_y_scroll().track_scroll(this.scroll).gap(2)
-        .children(list.map((x, i) => row(x, i).when(i === own && own > 0, el => el.mt(8)))))
+        .children(list.map(row)))
       .child(h_flex().px(10).pt(8).gap(14).border_t(1).border_color(t.border).text_size(11.5).text_color(t.dim)
         .children(["↑↓  미리 보기", "Enter  적용", "Esc  되돌리기"]));
   }
