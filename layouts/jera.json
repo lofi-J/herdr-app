@@ -201,7 +201,7 @@
     "backdrop": {
       "kind": "choice",
       "label": "배경 그림",
-      "description": "창 뒤에 까는 그림. 테마 변경에서 Neon을 고르면 함께 켜집니다.",
+      "description": "창 뒤에 까는 그림. 테마 변경에서 Candle을 고르면 함께 켜집니다.",
       "default": "none",
       "choices": [
         {
@@ -209,24 +209,24 @@
           "label": "없음"
         },
         {
-          "value": "neon",
-          "label": "네온 도시"
+          "value": "candle",
+          "label": "촛불 서재"
         }
       ],
       "set": {
-        "neon": {
+        "candle": {
           "root": {
             "background": {
-              "image": "mods/herdr-home-theme/neon-ramen.jpg",
+              "image": "mods/herdr-home-theme/candle.jpg",
               "fit": "cover"
             },
             "terminal_opacity": 0
           },
           "sidebar": {
-            "background": "#07051a88"
+            "background": "#140c08e6"
           },
           "work": {
-            "background": "#09061ea0"
+            "background": "#140c08e6"
           },
           "sheet": {
             "background": "#00000000",

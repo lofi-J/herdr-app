@@ -2,7 +2,7 @@
 // the whole window; Enter keeps it, and closing any other way brings the old one back.
 // The app keeps one theme for light and one for dark, and settings.json's "appearance" says
 // which shows (absent: the system's). So a theme of the other kind changes that too.
-// neon-city.jpg is the picture behind the Neon theme; neon-city.swift draws it.
+// candle.jpg is the picture behind the Candle theme (AGENTS.local.md says where to get it).
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { appHome, checking, closeOverlay, layout, notify, props, readTextFile, run, settings, shared, theme, themes, writeTextFile } from "herdr";
