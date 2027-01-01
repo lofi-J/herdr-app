@@ -19,6 +19,8 @@
     테마 선택 창(명령 팔레트의 "테마 변경", `mods/herdr-home-theme`)에 저절로 나온다.
   - 배경 그림과 투명도는 테마가 아니라 `layouts/jera.json`의 옵션 `backdrop`이 정한다.
     값 이름이 테마의 `<이름>`과 같으면 그 테마를 고를 때 함께 켜진다(`neon`).
+  - Neon의 그림 `mods/herdr-home-theme/neon-ramen.jpg`는 남의 작품이라 git에 넣지 않는다.
+    새 컴퓨터에서는 https://wallhaven.cc/w/zmr22g 에서 받아 그 이름으로 둔다.
 - 터미널 글꼴은 `Sarasa Term K` Light(굵은 글씨는 SemiBold)다. 파일은 `fonts/`에 있고
   git에는 없다. 없으면 `font-sarasa-gothic`(Homebrew)의 ttc에서 두 굵기만 꺼내 넣는다.
   `Sarasa Mono K`는 `…`, `↓`가 두 칸이라 옆 글자와 붙는다.

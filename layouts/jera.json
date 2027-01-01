@@ -217,16 +217,16 @@
         "neon": {
           "root": {
             "background": {
-              "image": "mods/herdr-home-theme/neon-city.jpg",
+              "image": "mods/herdr-home-theme/neon-ramen.jpg",
               "fit": "cover"
             },
             "terminal_opacity": 0
           },
           "sidebar": {
-            "background": "#07051ab8"
+            "background": "#07051a88"
           },
           "work": {
-            "background": "#09061ed0"
+            "background": "#09061ea0"
           },
           "sheet": {
             "background": "#00000000",
