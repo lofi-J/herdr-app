@@ -1,0 +1,18 @@
+{
+  "title": "Gitea 창",
+  "order": 2,
+  "keys": [
+    { "keys": "up down", "does": "이슈나 PR 고르기" },
+    { "keys": "left right", "does": "마일스톤 접기 / 펼치기" },
+    { "keys": "m", "does": "이슈를 마일스톤별로 묶기 / 풀기" },
+    { "keys": "tab", "does": "이슈 / PR 탭 전환" },
+    { "keys": "/", "does": "번호나 제목으로 검색" },
+    { "keys": "l", "does": "더 불러오기 (남은 항목, 닫힌 이슈와 PR)" },
+    { "keys": "enter", "does": "브라우저로 열기" },
+    { "keys": "cmd-r", "does": "새로고침" },
+    { "keys": "escape", "does": "검색 지우기, 아니면 창 닫기" }
+  ],
+  "actions": {
+    "mod.open:herdr-home-gitea": "Gitea 열고 닫기 (지금 저장소의 이슈와 PR)"
+  }
+}

@@ -1,0 +1,2 @@
+{ "place": "none", "title": "Gitea", "overlay": { "kind": "window" },
+  "palette": [{ "title": "Gitea", "command": "mod.open", "args": { "name": "herdr-home-gitea" }, "words": "pull request pr issue 이슈 리뷰 저장소" }] }
