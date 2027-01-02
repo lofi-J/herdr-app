@@ -2,12 +2,13 @@
   "title": "Files 패널 (포커스가 있을 때)",
   "order": 1,
   "keys": [
+    { "keys": "/", "does": "파일 이름 검색 (↑↓ 선택, Enter 미리보기)" },
     { "keys": "up down", "does": "위아래로 이동" },
     { "keys": "right", "does": "폴더 열기, 열려 있으면 첫 항목으로" },
     { "keys": "left", "does": "폴더 닫기, 아니면 상위 폴더로" },
     { "keys": "enter space", "does": "폴더 열고 닫기, 파일 미리보기" },
     { "keys": "pageup pagedown", "does": "한 페이지씩 이동" },
     { "keys": "home end", "does": "맨 처음 / 맨 끝으로" },
-    { "keys": "escape", "does": "미리보기에서 목록으로, 목록에서 터미널로" }
+    { "keys": "escape", "does": "미리보기에서 목록으로, 검색 지우기, 목록에서 터미널로" }
   ]
 }
