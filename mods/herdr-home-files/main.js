@@ -2,7 +2,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, Input, InputState, ScrollHandle } from "gpui-base";
 import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, run, nextCommand } from "herdr";
-import { match, names } from "./search.js";
+import { inside, match, names } from "./search.js";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
@@ -89,9 +89,11 @@ export default class Files extends View {
     this.saved = new Map();
     this.entries = new Map(); this.folders = new Set(); this.pending = new Set(); this.marks = {};
     this.handle = cx.focus_handle(); this.scroll = ScrollHandle.new(); this.cursor = null;
-    // Searching: the query, what it found ({ rows, total }, null until the names are read) and the chosen one's path.
+    // Searching: the query, what it found ({ rows, total }, null until the names are read) and the chosen one's path (with its line).
     this.query = ""; this.found = null; this.hit = null;
-    this.input = InputState.new({ placeholder: "파일 이름 검색" });
+    this.contents = false; // whether it looks in the files instead of at their names
+    this.searches = 0; // the newest one wins
+    this.input = InputState.new({ placeholder: "파일 검색" });
     this.input.on("focus", (_e, cx) => { this.typing = true; cx.notify(); });
     this.input.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
     this.input.on("change", (_e, cx) => this.search(cx));
@@ -257,7 +259,8 @@ export default class Files extends View {
     cx.notify();
   }
 
-  show(path, cx) {
+  // `at`: the line found in it, { line, hit }, to select there.
+  show(path, cx, at) {
     this.code?.release(); this.code = null; this.file = path; this.fileError = null;
     if (!path || !cx) return;
     const context = this.context, root = this.root, on = this.on;
@@ -268,9 +271,18 @@ export default class Files extends View {
         if (text === null) { this.fileError = "This file is no longer available"; return; }
         if (text.includes("\0")) { this.fileError = "Binary file · no text preview"; return; }
         const t = theme(), ext = path.includes(".") ? path.split(".").pop() : "txt";
+        const most = at ? 1100000 : 400000; // a line found can be at the end of the largest file searched
         this.code = EditorState.new({ language: LANG[ext] ?? ext, readonly: true,
-          value: text.length > 400000 ? text.slice(0, 400000) + "\n… (file truncated)" : text,
+          value: text.length > most ? text.slice(0, most) + "\n… (file truncated)" : text,
           syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 } });
+        if (at) {
+          let start = 0;
+          for (let i = 1; i < at.line && start >= 0; i++) start = text.indexOf("\n", start) + 1 || -1;
+          const end = text.indexOf("\n", start), line = text.slice(start, end < 0 ? text.length : end);
+          const column = at.hit ? Math.max(0, line.indexOf(at.hit)) : 0, code = this.code;
+          // Once it's drawn, so that it scrolls there.
+          if (start >= 0) cx.timer.after(60, () => { if (this.code === code) code.set_selected_range({ start: start + column, end: start + column + at.hit.length }); });
+        }
         // Opened from the tree: the arrows now move through the text.
         if (this.handle.is_focused()) this.code.focus();
       } catch { if (this.file === path && this.current(context)) this.fileError = "Cannot preview this file (binary, too large, or unreadable)"; }
@@ -283,22 +295,50 @@ export default class Files extends View {
     const query = this.input.value().trim(), context = this.context, known = context?.names;
     if (query !== this.query) { this.hit = null; this.scroll.scroll_to_item(0); }
     this.query = query; this.searchError = null;
+    const ticket = ++this.searches;
+    this.looking = false;
+    if (this.contents) return this.searchInside(cx, ticket);
     this.found = query && known?.files ? match(known.files, query) : null;
     cx.notify();
     if (!query || !context?.cwd || known?.reading || Date.now() - (known?.at ?? 0) < 10000) return;
     const next = context.names = { files: known?.files, reading: true };
     cx.spawn(async cx => {
       try { next.files = await names(context.cwd, context.on); }
-      catch (e) { if (this.context === context) this.searchError = String(e); }
+      catch (e) { if (this.context === context && !this.contents) this.searchError = String(e); }
       finally {
         next.reading = false; next.at = Date.now();
-        if (this.context === context && this.query && next.files) this.found = match(next.files, this.query);
+        if (this.context === context && this.query && !this.contents && next.files) this.found = match(next.files, this.query);
         cx.notify();
       }
     });
   }
 
-  clearSearch(cx) { this.input.set_value(""); this.query = ""; this.found = null; this.hit = null; this.handle.focus(); cx.notify(); }
+  // What was found before stays until the answer is there.
+  searchInside(cx, ticket) {
+    const { query, context } = this;
+    this.looking = query.length > 1 && Boolean(context?.cwd);
+    if (!this.looking) this.found = null;
+    cx.notify();
+    if (!this.looking) return;
+    cx.timer.after(200, cx => { // not for each letter
+      if (ticket !== this.searches) return;
+      cx.spawn(async cx => {
+        let found = null, error = null;
+        try { found = await inside(context.cwd, query, context.on); } catch (e) { error = e?.message ?? String(e); }
+        if (ticket !== this.searches || this.context !== context) return;
+        this.found = found; this.searchError = error; this.looking = false;
+        cx.notify();
+      });
+    });
+  }
+
+  lookIn(contents, cx) {
+    if (contents === this.contents) return;
+    this.contents = contents; this.found = null; this.hit = null;
+    this.search(cx);
+  }
+
+  clearSearch(cx) { this.searches++; this.looking = false; this.input.set_value(""); this.query = ""; this.found = null; this.hit = null; this.handle.focus(); cx.notify(); }
 
   listed() { return this.query ? this.found?.rows ?? [] : this.visible(); }
 
@@ -316,7 +356,7 @@ export default class Files extends View {
 
   // The cursor's row; if it is gone (deleted, folded away), its nearest visible parent.
   cursorIndex(rows) {
-    if (this.query) return Math.max(rows.length ? 0 : -1, rows.findIndex(row => row.path === this.hit));
+    if (this.query) return Math.max(rows.length ? 0 : -1, rows.findIndex(row => (row.key ?? row.path) === this.hit));
     for (let path = this.cursor; path; path = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : null) {
       const i = rows.findIndex(row => row.path === path);
       if (i >= 0) return i;
@@ -325,9 +365,9 @@ export default class Files extends View {
   }
 
   activate(row, cx) {
-    if (this.query) this.hit = row.path; else this.cursor = row.path;
+    if (this.query) this.hit = row.key ?? row.path; else this.cursor = row.path;
     if (row.dir) this.toggle(row.path, cx);
-    else { this.show(row.path, cx); cx.notify(); }
+    else { this.show(row.path, cx, row.line ? row : null); cx.notify(); }
   }
 
   back(cx) {
@@ -345,6 +385,7 @@ export default class Files extends View {
       return;
     }
     if (e.key === "escape" && (this.query || this.typing)) { cx.stop_propagation(); this.clearSearch(cx); return; }
+    if (e.key === "tab" && (this.query || this.typing)) { cx.stop_propagation(); this.lookIn(!this.contents, cx); return; }
     if (this.typing && !["up", "down", "pageup", "pagedown"].includes(e.key)) return; // the rest edit the text
     if (e.key === "/") { cx.stop_propagation(); this.input.focus(); return; }
     if (e.key === "escape") {
@@ -357,7 +398,7 @@ export default class Files extends View {
     const go = i => {
       if (last < 0) return;
       const to = Math.max(0, Math.min(last, i));
-      if (this.query) this.hit = rows[to].path; else this.cursor = rows[to].path;
+      if (this.query) this.hit = rows[to].key ?? rows[to].path; else this.cursor = rows[to].path;
       this.scroll.scroll_to_item(to);
     };
     switch (e.key) {
@@ -392,6 +433,7 @@ export default class Files extends View {
       if (at < 0 && !this.query) { at = 0; this.cursor = rows[0].path; }
     }
     return rows.map((row, i) => {
+      if (row.line) return this.lineRow(t, row, i === at, keyboard);
       const { path, dir, depth, name, folder } = row, open = this.folders.has(path), mark = this.marks[under(this.root, path)];
       return h_flex().id(`file-${path}`).h(ROW).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer()
         .border_1().border_color(i === at && keyboard ? t.accent : "#00000000")
@@ -406,12 +448,42 @@ export default class Files extends View {
     });
   }
 
+  // A line found in a file; the first of each file with the file's name over it.
+  lineRow(t, row, on, keyboard) {
+    const { head, path, line, before, hit, after } = row, mark = this.marks[under(this.root, path)];
+    return v_flex().id(`line-${row.key}`).flex_none().cursor_pointer().on_click((_e, cx) => this.activate(row, cx))
+      .when(Boolean(head), el => el.child(h_flex().h(ROW).flex_none().mt(2).px(8).gap(7).items_center()
+        .child(svg("mods/herdr-home-files/file.svg").size(14).flex_none().text_color(t.muted))
+        .child(div().min_w(0).truncate().font_medium().child(head.name))
+        .child(div().flex_1().min_w(40).truncate().text_size(11.5).text_color(t.dim).child(head.folder))
+        .when(Boolean(mark), el => el.child(div().text_size(11).text_color(mark === "A" ? t.ansi2 : mark === "D" || mark === "U" ? t.ansi1 : t.blocked).child(mark)))
+        .child(div().flex_none().text_size(11).text_color(t.dim).child(`${head.count}`))))
+      .child(h_flex().h(24).flex_none().px(8).gap(8).items_center().rounded(6).overflow_hidden().text_size(12)
+        .border_1().border_color(on && keyboard ? t.accent : "#00000000")
+        .when(on, el => el.bg(keyboard ? t.selected : t.raised)).when(!on, el => el.hover(s => s.bg(t.hover)))
+        .child(div().w(34).flex_none().text_right().text_size(11).text_color(t.dim).child(`${line}`))
+        .child(h_flex().flex_1().min_w(0).overflow_hidden().whitespace_nowrap().text_color(t.muted)
+          .child(div().flex_none().child(before))
+          .child(div().flex_none().rounded(3).bg(t.selection).text_color(t.foreground).child(hit))
+          .child(div().flex_1().min_w(0).truncate().child(after))));
+  }
+
+  // What it looks at, and how much it found.
+  searchTabs(t) {
+    const { total, more } = this.found ?? {};
+    const tab = (label, contents) => div().id(`files-look-${contents}`).px(8).py(2).rounded(5).cursor_pointer().text_color(this.contents === contents ? t.foreground : t.dim)
+      .when(this.contents === contents, el => el.bg(t.selected)).when(this.contents !== contents, el => el.hover(s => s.bg(t.hover)))
+      .tooltip(`${label} 검색 (Tab)`).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => this.lookIn(contents, cx)).child(label);
+    return h_flex().flex_none().h(24).px(8).gap(3).items_center().text_size(11.5).child(tab("이름", false)).child(tab("내용", true)).child(div().flex_1())
+      .child(div().flex_none().pr(4).text_color(t.dim).child(this.looking ? "찾는 중…" : total === undefined ? "" : this.contents ? `${total}${more ? "+" : ""}줄` : `${total}개`));
+  }
+
   searchField(t) {
     return h_flex().flex_none().h(30).mx(8).mt(6).mb(2).px(9).gap(7).items_center().rounded(7).border(1).border_color(this.typing ? t.accent : t.input)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .child(svg("mods/workspace-chrome/search.svg").size(13).flex_none().text_color(t.dim))
       .child(Input.new(this.input).flex_1().text_size(12.5).text_color(t.foreground))
-      .when(Boolean(this.query), el => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(this.found ? `${this.found.total}개` : ""))
+      .when(Boolean(this.query), el => el
         .child(div().id("files-search-clear").flex_none().p(3).rounded(5).cursor_pointer().text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
           .accessibility_label("검색 지우기").tooltip("검색 지우기 (Esc)").on_click((_e, cx) => this.clearSearch(cx)).child(svg("mods/workspace-chrome/x.svg").size(11))))
       .when(!this.query && !this.typing, el => el.child(div().flex_none().px(5).rounded(4).border_1().border_color(t.border).text_size(10.5).text_color(t.dim).child("/")));
@@ -419,8 +491,11 @@ export default class Files extends View {
 
   // Under the results: why there are none, or that there are more.
   searchNote(t) {
-    const { rows, total } = this.found ?? {};
-    const text = !this.found ? this.searchError ?? "파일을 찾는 중…" : !total ? "일치하는 파일이 없습니다" : total > rows.length ? `${total}개 중 ${rows.length}개만 표시합니다. 검색어를 더 입력하세요.` : null;
+    const { rows, total, more } = this.found ?? {}, inside = this.contents;
+    const text = this.searchError ? this.searchError
+      : !this.found ? inside && this.query.length < 2 ? "두 글자 이상 입력하세요" : "찾는 중…"
+      : !total ? inside ? "이 내용이 있는 파일이 없습니다" : "일치하는 파일이 없습니다"
+      : total > rows.length ? `${total}${more ? "+" : ""}${inside ? "줄" : "개"} 중 ${rows.length}${inside ? "줄" : "개"}만 표시합니다. 검색어를 더 입력하세요.` : null;
     return text ? [div().p(8).text_size(12).text_color(t.dim).child(text)] : [];
   }
 
@@ -440,6 +515,7 @@ export default class Files extends View {
         .child((bare ? div().font_medium() : div().font_semibold()).child("Files"))
         .child(div().flex_1().min_w(0).truncate().text_right().text_size(bare ? 12.5 : 12).text_color(t.dim).child(this.file ?? this.root?.split(/[\\/]/).pop() ?? "")))
       .when(!this.file, el => el.child(this.searchField(t)))
+      .when(!this.file && Boolean(this.query || this.typing), el => el.child(this.searchTabs(t)))
       .when(!this.file, el => el.child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().track_scroll(this.scroll).p(6)
         .on_mouse_down("left", (_e, cx) => { this.handle.focus(); cx.notify(); })
         .children(this.rows(t))

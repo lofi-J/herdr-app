@@ -2,7 +2,8 @@
   "title": "Files 패널 (포커스가 있을 때)",
   "order": 1,
   "keys": [
-    { "keys": "/", "does": "파일 이름 검색 (↑↓ 선택, Enter 미리보기)" },
+    { "keys": "/", "does": "파일 검색 (↑↓ 선택, Enter 미리보기)" },
+    { "keys": "tab", "does": "검색할 때 이름 / 내용 전환" },
     { "keys": "up down", "does": "위아래로 이동" },
     { "keys": "right", "does": "폴더 열기, 열려 있으면 첫 항목으로" },
     { "keys": "left", "does": "폴더 닫기, 아니면 상위 폴더로" },
