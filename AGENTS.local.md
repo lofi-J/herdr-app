@@ -10,8 +10,8 @@
     `mods/herdr-home-shortcuts/main.js` 맨 위 주석에 있다.
 - 앱 명령이 아닌 동작에 키를 붙일 때는 `mods/herdr-home-keys`에 명령을 추가한다.
 - 오른쪽 패널에 기능을 더할 때는 `layouts/jera.json`의 `panel-body`에 블록을
-  추가하고 `mods/herdr-home-tabs/panels.js`에 이름, 아이콘, 단축키 동작(`action`)을
-  적는다. 오른쪽 위 패널 메뉴에 단축키와 함께 나온다. 탭 바에 버튼을 따로 늘리지 않는다.
+  추가하고 `mods/herdr-home-keys`에 여닫는 단축키를 만든다(Files는 `⌘⇧E`). 패널은
+  단축키로만 여닫는다. 탭 바에 버튼을 두지 않는다.
 - **Jera의 색은 `themes/jera-*.json`(candle, paper, black)에서 정한다.** mod에는 `#rrggbb`를 직접 쓰지 않고
   `theme()`의 이름을 쓴다. 앱에 없는 색은 `colors`에 새 이름으로 더하고(`radar_tool`,
   `beam` 등) mod에서는 그 이름이 없는 테마를 위해 `t.radar_tool ?? "#966746"`처럼 읽는다.

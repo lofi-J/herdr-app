@@ -1,24 +1,13 @@
 import { View, div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { Button, h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings, keys, layoutOptions } from "herdr";
-import { available, describe } from "./panels.js";
+import { spaces, panes, checking, run, openOverlay, closeOverlay, props, theme, window, shared, setShared, layout, settings, layoutOptions } from "herdr";
+import { CLOCK, clock, time } from "./clock.js";
 import { SIDEBAR, DEFAULT_SIDEBAR_WIDTH, expanded, findNode, railWidth, sidebarMode, sidebarWidthKey, resizeSidebar, rememberWidth, toggleSidebar, hideSidebar, showSidebar } from "./sidebar.js";
 
 
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const TAB_HEIGHT = 35;
-const PANEL_BUTTON = 44, PANEL_MENU = 210;
-
-// The key bound to an action, as "⇧⌘E"; this layout's own binding first.
-function shortcut(action) {
-  if (!action) return null;
-  const bound = keys().filter(k => k.action === action);
-  const chord = (bound.find(k => k.section === `layout:${shared("layout")}`) ?? bound.find(k => k.section === "global"))?.keys;
-  if (!chord) return null;
-  const parts = chord.split("-"), key = parts.pop();
-  return [["ctrl", "⌃"], ["alt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]].filter(([name]) => parts.includes(name)).map(([, symbol]) => symbol).join("") + key.toUpperCase();
-}
 
 // A tab Herdr named (unnamed, or after its program) follows its agent's live
 // title, as the agents list does; a name the person gave stays.
@@ -49,6 +38,9 @@ function mix(background, foreground, weight) {
   }).join("");
 }
 
+// The right panel's features. Files can be turned off in Herdr's welcome screen; anything else always shows.
+const available = (body, enabled) => (body?.children ?? []).map(child => child.id).filter(id => id !== "files" || enabled.includes(id));
+
 function shownPanel(panel, body) {
   return panel && !panel.hidden ? body?.active ?? null : null;
 }
@@ -69,19 +61,15 @@ export default class Tabs extends View {
       this.menu.focus.focus();
       return;
     }
-    // Opened as the menu of the right panel's features.
-    if (props()?.panels) {
-      const { panels, shown } = props();
-      this.panelMenu = { ids: panels, shown, at: Math.max(0, panels.indexOf(shown)), focus: cx.focus_handle() };
-      this.panelMenu.focus.focus();
-      return;
-    }
     this.pressed = null;
     this.scroll = ScrollHandle.new();
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
     this.shown = [];
     this.widths = new Map();
     this.edges = { left: [], right: [] };
+    this.time = time();
+    // Looks each second, so the minute turns on time, and draws only when it does.
+    cx.timer.every(1000, cx => { const now = time(); if (now !== this.time) { this.time = now; cx.notify(); } });
   }
 
   // The scroll position only settles after layout: look once things have moved.
@@ -235,41 +223,8 @@ export default class Tabs extends View {
       }));
   }
 
-  renderPanelMenu(t) {
-    const menu = this.panelMenu, close = () => closeOverlay(props().overlay);
-    // The tab row sees the layout change and remembers it for the space.
-    const pick = id => {
-      close();
-      if (id === menu.shown) { run("layout.hide", { id: "panel" }); return; }
-      run("layout.select", { stack: "panel-body", child: id });
-      run("layout.show", { id: "panel" });
-    };
-    return v_flex().id("panel-menu").track_focus(menu.focus).w_full().min_h(0).p(5).bg(t.popover).text_size(12.8)
-      .on_key_down((e, cx) => {
-        const n = menu.ids.length;
-        if (e.key === "escape") close();
-        else if (e.key === "up" || e.key === "down") menu.at = (menu.at + (e.key === "down" ? 1 : n - 1)) % n;
-        else if (e.key === "enter") pick(menu.ids[menu.at]);
-        else return;
-        cx.stop_propagation();
-        cx.notify();
-      })
-      .children(menu.ids.map((id, i) => {
-        const { title, icon, action } = describe(id), on = id === menu.shown, key = shortcut(action);
-        return h_flex().id(`panel-item-${id}`).h(31).px(8).gap(9).rounded(7).items_center().flex_none()
-          .text_color(t.foreground).when(i === menu.at, el => el.bg(t.selected)).hover(s => s.bg(t.hover)).cursor_pointer()
-          .on_click(() => pick(id))
-          .child(svg(icon).size(14).flex_none().text_color(on ? t.accent : t.muted))
-          .child(div().flex_1().min_w(0).truncate().child(title))
-          .when(on, el => el.child(svg("mods/workspace-chrome/check.svg").size(13).flex_none().text_color(t.accent)))
-          .when(Boolean(key), el => el.child(div().h(18).px(5).flex().items_center().flex_none().rounded(4)
-            .border_1().border_color(t.border).text_size(10.5).text_color(t.muted).child(key)));
-      }));
-  }
-
   render(cx) {
     const t = theme();
-    if (this.panelMenu) return this.renderPanelMenu(t);
     if (this.menu) return this.renderMenu(t);
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
@@ -302,9 +257,8 @@ export default class Tabs extends View {
     const right = compact ? 4 : 12;
     const captionWidth = w?.buttons && compact ? 3 * 20 + 2 * 4 : captions;
     const tabRoom = rowWidth - left - right - restore - captionWidth - 28;
-    // Keep room for the active tab before giving any of it to the panel button.
-    const panelIcon = enabled.length > 0 && tabRoom >= 110 + PANEL_BUTTON;
-    const tabWidth = tabRoom - (panelIcon ? PANEL_BUTTON : 0);
+    const clockShown = tabRoom >= 260 + CLOCK; // the tabs need the room first
+    const tabWidth = tabRoom - (clockShown ? CLOCK : 0);
     const narrowTab = tabWidth < 145;
 
     const stop = (_e, cx) => cx.stop_propagation();
@@ -384,19 +338,6 @@ export default class Tabs extends View {
       .child(globalThis.window.paint_path(rect, Background.linear_gradient(side === "left" ? 270 : 90, `${t.chrome}00`, t.chrome)).absolute().top(0).left(0).size_full());
     const panel = findNode(root, "panel"), body = findNode(root, "panel-body");
     this.syncPanel(space, panel, body, enabled, cx);
-    const current = enabled.find(id => id === shownPanel(panel, body)) ?? null;
-    const panelButton = () => h_flex().id("panel-button").h(28).w(PANEL_BUTTON).gap(3).flex_none().items_center().justify_center().rounded(7)
-      .accessibility_label("Right panel").tooltip(current ? `Right panel: ${describe(current).title}` : "Right panel")
-      .text_color(current ? t.foreground : t.muted).hover(s => s.bg(t.hover))
-      .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.panelAnchor = e.bounds; })
-      .on_click(() => {
-        const box = this.panelAnchor, zoom = settings().zoom;
-        openOverlay({ mod: "herdr-home-tabs", kind: "popup", width: PANEL_MENU, height: enabled.length * 31 + 12,
-          ...(box ? { at: { x: Math.max(0, box.x + box.width - PANEL_MENU * zoom), y: box.y + box.height + 4 } } : {}),
-          props: { panels: enabled, shown: current } });
-      })
-      .child(svg("mods/herdr-home-tabs/panel-menu.svg").size(15))
-      .child(svg("mods/workspace-chrome/chevron-down.svg").size(10).text_color(t.dim));
     const windowIcon = name => svg(`mods/tabs/win-${name}.svg`).size(windows && !compact ? 16 : 14);
     const captionSize = compact ? 20 : windows ? 28 : 22;
     return h_flex().id("sheet-tab-row").relative().size_full().min_w(0).pl(left).pr(right)
@@ -425,7 +366,7 @@ export default class Tabs extends View {
         .child(button("tab-new", svg("mods/workspace-chrome/plus.svg").size(15), "New tab", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))))
       .child(div().flex_1())
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
-        .when(panelIcon, el => el.child(panelButton()))
+        .when(clockShown, el => el.child(clock(this.time, t.accent)))
         .when(w?.buttons, el => el.child(h_flex().ml(compact ? 0 : 16).gap(compact ? 4 : 8).flex_none()
           .child(button("minimize", windowIcon("min"), "Minimize", () => run("window.minimize"), !windows, captionSize))
           .child(button("maximize", windowIcon(w.maximized ? "restore" : "max"), w.maximized ? "Restore" : "Maximize", () => run("window.maximize"), !windows, captionSize))
