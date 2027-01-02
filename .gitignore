@@ -3,7 +3,6 @@
 !/.gitignore
 !/AGENTS.local.md
 !/keys.json
-!/settings.json
 
 !/layouts/
 /layouts/*
